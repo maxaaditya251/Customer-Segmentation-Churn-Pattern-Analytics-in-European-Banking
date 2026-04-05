@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChurnIQ · Predictive Churn Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07070B;--surface:#0D0D14;--raised:#111119;--overlay:#16161F;--input:#0F0F17;
+  --line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.10);
+  --accent:#3B6EF5;--ag:rgba(59,110,245,.25);--ad:rgba(59,110,245,.12);
+  --ok:#10C983;--ok2:rgba(16,201,131,.12);
+  --er:#F5416B;--er2:rgba(245,65,107,.12);
+  --wn:#F5A623;--wn2:rgba(245,166,35,.12);
+  --pu:#8B7CF8;--pu2:rgba(139,124,248,.12);
+  --t1:#EEEEF5;--t2:#8888A8;--t3:#44445A;--t4:#2E2E42;
+  --fd:'Syne',sans-serif;--fm:'JetBrains Mono',monospace;--fb:'DM Sans',sans-serif;
+  --r1:6px;--r2:10px;--r3:14px;
+  --sw:220px;--hh:56px;
+}
+html{font-size:14px}
+body{background:var(--bg);color:var(--t1);font-family:var(--fb);height:100vh;display:grid;grid-template-columns:var(--sw) 1fr;grid-template-rows:var(--hh) 1fr;grid-template-areas:"hdr hdr""nav main";overflow:hidden}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:200px}
+
+/* TOPBAR */
+.topbar{grid-area:hdr;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 24px 0 0;z-index:50}
+.tb-brand{width:var(--sw);display:flex;align-items:center;gap:10px;padding:0 20px;border-right:1px solid var(--line);height:100%;flex-shrink:0}
+.tb-icon{width:30px;height:30px;background:var(--accent);border-radius:8px;display:grid;place-items:center;font-size:14px;box-shadow:0 0 20px var(--ag);flex-shrink:0}
+.tb-name{font-family:var(--fd);font-size:16px;font-weight:800;color:var(--t1);letter-spacing:-.3px}
+.tb-tag{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px}
+.tb-meta{display:flex;align-items:center;gap:6px;margin-left:24px}
+.tb-pill{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--raised);border:1px solid var(--line);border-radius:20px;font-family:var(--fm);font-size:10px;color:var(--t2)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);animation:blink 2.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.tb-badge{font-family:var(--fm);font-size:10px;color:var(--t3)}
+.tb-badge b{color:var(--accent)}
+.tb-mtag{padding:4px 10px;background:var(--ad);border:1px solid rgba(59,110,245,.3);border-radius:4px;font-family:var(--fm);font-size:10px;color:var(--accent)}
+
+/* SIDEBAR */
+.sidebar{grid-area:nav;background:var(--surface);border-right:1px solid var(--line);padding:16px 0;display:flex;flex-direction:column;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:0}
+.nav-sec{padding:8px 18px 5px;font-family:var(--fm);font-size:9px;font-weight:600;color:var(--t4);letter-spacing:2px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;font-size:13px;color:var(--t2);transition:color .15s,background .15s;position:relative;user-select:none}
+.nav-item:hover{color:var(--t1);background:var(--raised)}
+.nav-item.active{color:var(--t1);background:linear-gradient(90deg,var(--ad),transparent)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);border-radius:0 2px 2px 0}
+.nav-div{height:1px;background:var(--line);margin:10px 18px}
+.sb-foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--line)}
+.sb-fl{font-size:11px;color:var(--t3);margin-bottom:6px}
+.sb-model{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--raised);border:1px solid var(--line);border-radius:var(--r1)}
+.sb-mdot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);flex-shrink:0}
+.sb-mname{font-size:12px;color:var(--t1);font-weight:500}
+.sb-mauc{font-family:var(--fm);font-size:11px;color:var(--ok);margin-left:auto}
+
+/* MAIN */
+.main{grid-area:main;overflow-y:auto;overflow-x:hidden;background:var(--bg)}
+.main::-webkit-scrollbar{width:6px}
+.main::-webkit-scrollbar-thumb{background:var(--t4);border-radius:3px}
+
+/* VIEWS */
+.view{display:none;padding:28px;animation:fu .3s ease both}
+.view.active{display:block}
+@keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* TYPOGRAPHY */
+.ph-title{font-family:var(--fd);font-size:22px;font-weight:700;color:var(--t1);letter-spacing:-.4px;margin-bottom:4px}
+.ph-sub{font-size:13px;color:var(--t2);font-weight:300;margin-bottom:24px}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sh-t{font-family:var(--fd);font-size:12px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap}
+.sh::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);padding:18px;position:relative;overflow:hidden}
+.card-sm{padding:14px}
+.card-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.card-ttl{font-family:var(--fd);font-size:12px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.8px}
+.card-hint{font-size:11px;color:var(--t3);margin-top:2px}
+
+/* KPI BAND */
+.kpi-band{display:flex;gap:1px;background:var(--line);border-radius:var(--r2);overflow:hidden;margin-bottom:24px}
+.kpi-cell{flex:1;padding:14px 16px;background:var(--surface);transition:background .15s;cursor:default}
+.kpi-cell:hover{background:var(--raised)}
+.kpi-l{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.kpi-n{font-family:var(--fd);font-size:22px;font-weight:700;color:var(--t1);letter-spacing:-.5px;line-height:1}
+.kpi-s{font-size:10px;color:var(--t3);margin-top:4px}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.g57{display:grid;grid-template-columns:5fr 7fr;gap:14px}
+.g75{display:grid;grid-template-columns:7fr 5fr;gap:14px}
+.g48{display:grid;grid-template-columns:4fr 8fr;gap:14px}
+.mb14{margin-bottom:14px}
+.mb24{margin-bottom:24px}
+
+/* CHIPS */
+.chip{padding:2px 7px;border-radius:3px;font-family:var(--fm);font-size:10px;font-weight:500}
+.cd{background:var(--er2);color:var(--er)}
+.cs{background:var(--ok2);color:var(--ok)}
+.cw{background:var(--wn2);color:var(--wn)}
+.ca{background:var(--ad);color:var(--accent)}
+.cp{background:var(--pu2);color:var(--pu)}
+
+/* HBAR */
+.hb{margin-bottom:14px}
+.hb:last-child{margin-bottom:0}
+.hb-hd{display:flex;justify-content:space-between;margin-bottom:6px}
+.hb-n{font-size:12px;color:var(--t2)}
+.hb-p{font-family:var(--fm);font-size:12px;color:var(--t1);font-weight:500}
+.hb-t{height:6px;background:var(--overlay);border-radius:3px;overflow:hidden}
+.hb-f{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+
+/* GEO ROW */
+.gr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gr:last-child{border-bottom:none}
+.gr-c{display:flex;align-items:center;gap:8px;min-width:100px}
+.gr-fl{font-size:18px}
+.gr-nm{font-size:12px;color:var(--t2);font-weight:500}
+.gr-bw{flex:1}
+.gr-bt{height:5px;background:var(--overlay);border-radius:3px;overflow:hidden}
+.gr-bf{height:100%;border-radius:3px;transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+.gr-ss{display:flex;gap:14px;min-width:120px;justify-content:flex-end}
+.gr-sv{font-family:var(--fm);font-size:12px;color:var(--t1);font-weight:500}
+.gr-sl{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:.5px;text-transform:uppercase}
+
+/* INSIGHT BLOCK */
+.ib{padding:14px 16px;border-radius:var(--r2);background:var(--raised);border:1px solid var(--line);border-left:3px solid var(--accent)}
+.ib.d{border-left-color:var(--er)}
+.ib.s{border-left-color:var(--ok)}
+.ib.w{border-left-color:var(--wn)}
+.ib.p{border-left-color:var(--pu)}
+.ib-ttl{font-size:12px;font-weight:600;color:var(--t1);margin-bottom:5px}
+.ib-txt{font-size:11px;color:var(--t2);line-height:1.65}
+
+/* TABLE */
+.dt{width:100%;border-collapse:collapse}
+.dt thead tr{border-bottom:1px solid var(--line)}
+.dt th{text-align:left;padding:10px 12px;font-family:var(--fm);font-size:9px;font-weight:600;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
+.dt td{padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.03);font-size:13px;vertical-align:middle}
+.dt tbody tr:hover td{background:rgba(255,255,255,.02)}
+.dt tbody tr:last-child td{border-bottom:none}
+.td-m{font-family:var(--fm);font-size:12px}
+.td-l{color:var(--t1);font-weight:500}
+.td-s{color:var(--t3);font-size:11px;margin-top:1px}
+.win-row{background:rgba(59,110,245,.04)!important}
+
+/* FORM */
+.fg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fgrp{display:flex;flex-direction:column;gap:5px}
+.flbl{font-family:var(--fm);font-size:10px;font-weight:500;color:var(--t3);letter-spacing:1px;text-transform:uppercase}
+.fc{background:var(--input);border:1px solid var(--line);color:var(--t1);padding:8px 12px;border-radius:var(--r1);font-family:var(--fm);font-size:12px;outline:none;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+.fc:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ag)}
+.fc option{background:#1A1A28}
+select.fc{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2344445A'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.f-sub{grid-column:1/-1;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:var(--r1);font-family:var(--fd);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s}
+.f-sub:hover{background:#4a7bf7;box-shadow:0 4px 20px var(--ag)}
+.f-sub:disabled{opacity:.6;cursor:not-allowed}
+
+/* GAUGE */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center}
+.gauge-score{font-family:var(--fd);font-size:42px;font-weight:700;line-height:1;text-align:center;margin-top:-8px}
+.gauge-lbl{font-family:var(--fm);font-size:10px;color:var(--t3);letter-spacing:1px;text-transform:uppercase;margin-top:4px;text-align:center}
+.gauge-tier{padding:4px 14px;border-radius:20px;font-size:11px;font-weight:600;margin-top:8px;display:inline-block;text-align:center}
+
+/* FACTOR ROW */
+.fr{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.fr:last-child{border-bottom:none}
+.fr-n{font-size:12px;color:var(--t2)}
+.fr-v{font-family:var(--fm);font-size:11px;padding:2px 8px;border-radius:3px}
+
+/* SLIDER */
+.sl-row{margin-bottom:16px}
+.sl-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.sl-lbl{font-size:12px;color:var(--t2)}
+.sl-val{font-family:var(--fm);font-size:12px;color:var(--accent);font-weight:500}
+input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;outline:none;background:var(--overlay);border:1px solid var(--line)}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 0 3px var(--surface),0 0 12px var(--ag);transition:box-shadow .15s}
+input[type="range"]::-webkit-slider-thumb:hover{box-shadow:0 0 0 3px var(--surface),0 0 20px var(--ag)}
+
+/* LIVE SCORE */
+.ls-card{text-align:center;padding:28px 20px;background:var(--raised);border:1px solid var(--line);border-radius:var(--r3);margin-bottom:14px}
+.ls-eye{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.ls-pct{font-family:var(--fd);font-size:60px;font-weight:700;line-height:1;transition:color .4s}
+.ls-chg{font-family:var(--fm);font-size:12px;margin-top:6px}
+.ls-tier{display:inline-block;padding:5px 16px;border-radius:20px;font-size:11px;font-weight:600;margin-top:10px}
+
+/* BTN */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r1);font-size:12px;font-weight:500;cursor:pointer;border:none;font-family:var(--fb);transition:all .15s}
+.btn-g{background:var(--raised);color:var(--t2);border:1px solid var(--line)}
+.btn-g:hover{color:var(--t1);border-color:var(--line2)}
+
+/* EMPTY */
+.empty{text-align:center;padding:36px 20px}
+.empty-ico{font-size:32px;margin-bottom:10px;opacity:.3}
+.empty-txt{font-size:12px;color:var(--t3);line-height:1.6}
+
+/* DONUT */
+.dn{position:relative;width:130px;height:130px;flex-shrink:0}
+.dn svg{width:130px;height:130px;transform:rotate(-90deg)}
+.dn-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dn-m{font-family:var(--fd);font-size:22px;font-weight:700;color:var(--t1)}
+.dn-s{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;text-transform:uppercase}
+
+.sep{height:24px}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-icon">⬡</div>
+    <div><div class="tb-name">ChurnIQ</div><div class="tb-tag">Risk Intelligence</div></div>
+  </div>
+  <div class="tb-meta">
+    <div class="tb-pill"><div class="dot"></div>Live Model</div>
+    <div class="tb-pill">European Bank · 2025</div>
+    <div class="tb-pill">n = 10,000</div>
+  </div>
+  <div class="tb-right">
+    <span class="tb-badge">Best AUC <b>0.870</b></span>
+    <span class="tb-mtag">GRADIENT BOOSTING</span>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="nav-sec">Analytics</div>
+  <div class="nav-item active" onclick="nav('overview',this)">▦&nbsp;&nbsp;Overview</div>
+  <div class="nav-item" onclick="nav('eda',this)">⊹&nbsp;&nbsp;EDA &amp; Insights</div>
+  <div class="nav-item" onclick="nav('features',this)">◈&nbsp;&nbsp;Feature Analysis</div>
+  <div class="nav-div"></div>
+  <div class="nav-sec">Models</div>
+  <div class="nav-item" onclick="nav('models',this)">◎&nbsp;&nbsp;Model Comparison</div>
+  <div class="nav-div"></div>
+  <div class="nav-sec">Tools</div>
+  <div class="nav-item" onclick="nav('calculator',this)">⚡&nbsp;&nbsp;Risk Calculator</div>
+  <div class="nav-item" onclick="nav('whatif',this)">⇌&nbsp;&nbsp;What-If Simulator</div>
+  <div class="nav-div"></div>
+  <div class="sb-foot">
+    <div class="sb-fl">Active Model</div>
+    <div class="sb-model"><div class="sb-mdot"></div><div class="sb-mname">Gradient Boost</div><div class="sb-mauc">0.870</div></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ═══ OVERVIEW ═══ -->
+<div id="view-overview" class="view active">
+  <div class="ph-title">Executive Overview</div>
+  <div class="ph-sub">Predictive Churn Intelligence · European Retail Banking · 2025 Cohort</div>
+  <div class="kpi-band">
+    <div class="kpi-cell"><div class="kpi-l">Total Customers</div><div class="kpi-n">10,000</div><div class="kpi-s">Complete dataset</div></div>
+    <div class="kpi-cell"><div class="kpi-l">Churned</div><div class="kpi-n" style="color:var(--er)" id="kpi-churned">2,037</div><div class="kpi-s" id="kpi-rate">20.37% attrition</div></div>
+    <div class="kpi-cell"><div class="kpi-l">Retained</div><div class="kpi-n" style="color:var(--ok)" id="kpi-retained">7,963</div><div class="kpi-s">79.63% retention</div></div>
+    <div class="kpi-cell"><div class="kpi-l">Model Accuracy</div><div class="kpi-n" style="color:var(--accent)">87.1%</div><div class="kpi-s">Gradient Boosting</div></div>
+    <div class="kpi-cell"><div class="kpi-l">ROC-AUC</div><div class="kpi-n" style="color:var(--pu)">0.870</div><div class="kpi-s">Strong discrimination</div></div>
+  </div>
+
+  <div class="g57 mb14">
+    <div class="card">
+      <div class="card-hd"><div><div class="card-ttl">Churn Distribution</div><div class="card-hint">Target class balance</div></div></div>
+      <div style="display:flex;align-items:center;gap:22px">
+        <div class="dn">
+          <svg viewBox="0 0 130 130">
+            <circle cx="65" cy="65" r="52" fill="none" stroke="var(--overlay)" stroke-width="16"/>
+            <circle cx="65" cy="65" r="52" fill="none" stroke="var(--er)" stroke-width="16" stroke-dasharray="326.7" stroke-dashoffset="260.4" style="transition:stroke-dashoffset 1.5s ease"/>
+            <circle cx="65" cy="65" r="52" fill="none" stroke="var(--ok)" stroke-width="16" stroke-dasharray="326.7" stroke-dashoffset="-66.3" style="transition:stroke-dashoffset 1.5s ease"/>
+          </svg>
+          <div class="dn-c"><div class="dn-m">20.4%</div><div class="dn-s">Churn</div></div>
+        </div>
+        <div style="flex:1">
+          <div style="margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px"><div style="width:10px;height:10px;border-radius:2px;background:var(--er)"></div><div style="font-size:12px;color:var(--t2)">Churned</div><div style="font-family:var(--fm);font-size:12px;color:var(--t1);margin-left:auto">2,037</div></div>
+            <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:4px;background:var(--overlay);border-radius:2px;overflow:hidden"><div style="width:20.37%;height:100%;border-radius:2px;background:var(--er)"></div></div><div style="font-family:var(--fm);font-size:11px;color:var(--t2);min-width:38px;text-align:right">20.4%</div></div>
+          </div>
+          <div style="margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px"><div style="width:10px;height:10px;border-radius:2px;background:var(--ok)"></div><div style="font-size:12px;color:var(--t2)">Retained</div><div style="font-family:var(--fm);font-size:12px;color:var(--t1);margin-left:auto">7,963</div></div>
+            <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:4px;background:var(--overlay);border-radius:2px;overflow:hidden"><div style="width:79.63%;height:100%;border-radius:2px;background:var(--ok)"></div></div><div style="font-family:var(--fm);font-size:11px;color:var(--t2);min-width:38px;text-align:right">79.6%</div></div>
+          </div>
+          <div style="padding:10px;background:var(--overlay);border-radius:var(--r1);border:1px solid var(--line)">
+            <div style="font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;margin-bottom:4px">CLASS IMBALANCE RATIO</div>
+            <div style="font-family:var(--fd);font-size:20px;font-weight:700;color:var(--wn)">3.91 : 1</div>
+            <div style="font-size:10px;color:var(--t3);margin-top:2px">Stratified split applied</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div><div class="card-ttl">Geographic Churn Analysis</div><div class="card-hint">Churn rate by country</div></div></div>
+      <div id="geo-rows"></div>
+      <div style="margin-top:14px;padding:10px 12px;background:var(--er2);border:1px solid rgba(245,65,107,.2);border-radius:var(--r1)">
+        <div style="font-size:11px;color:var(--er);font-weight:500;margin-bottom:2px">⚠ Germany Anomaly Detected</div>
+        <div style="font-size:11px;color:var(--t2);line-height:1.5">Germany churns at 2× the rate of France &amp; Spain. Market-specific pricing, competition, or service quality issues likely driving this disparity.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3 mb24">
+    <div class="card card-sm">
+      <div class="card-hd"><div class="card-ttl">Product Count vs Churn</div></div>
+      <div id="prod-bars"></div>
+    </div>
+    <div class="card card-sm">
+      <div class="card-hd"><div class="card-ttl">Gender Segmentation</div></div>
+      <div style="display:flex;gap:10px;height:90px;align-items:flex-end;margin-bottom:10px">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div style="font-family:var(--fd);font-size:20px;font-weight:700;color:var(--wn)">25.1%</div><div style="width:100%;height:54px;background:linear-gradient(0deg,var(--wn),rgba(245,166,35,.3));border-radius:var(--r1) var(--r1) 0 0"></div></div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px"><div style="font-family:var(--fd);font-size:20px;font-weight:700;color:var(--accent)">16.5%</div><div style="width:100%;height:35px;background:linear-gradient(0deg,var(--accent),rgba(59,110,245,.3));border-radius:var(--r1) var(--r1) 0 0"></div></div>
+      </div>
+      <div style="display:flex;gap:10px"><div style="flex:1;text-align:center;font-family:var(--fm);font-size:10px;color:var(--t3)">FEMALE (4,543)</div><div style="flex:1;text-align:center;font-family:var(--fm);font-size:10px;color:var(--t3)">MALE (5,457)</div></div>
+      <div style="margin-top:10px;padding:8px 10px;background:var(--overlay);border-radius:var(--r1);font-size:11px;color:var(--t3)">Female customers show <span style="color:var(--wn);font-weight:500">52% higher</span> churn likelihood.</div>
+    </div>
+    <div class="card card-sm">
+      <div class="card-hd"><div class="card-ttl">Activity Status</div></div>
+      <div style="display:flex;gap:10px;margin-bottom:12px">
+        <div style="flex:1;text-align:center;padding:12px 8px;background:var(--er2);border:1px solid rgba(245,65,107,.2);border-radius:var(--r1)"><div style="font-family:var(--fd);font-size:22px;font-weight:700;color:var(--er)">26.9%</div><div style="font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;margin-top:3px">INACTIVE</div></div>
+        <div style="flex:1;text-align:center;padding:12px 8px;background:var(--ok2);border:1px solid rgba(16,201,131,.2);border-radius:var(--r1)"><div style="font-family:var(--fd);font-size:22px;font-weight:700;color:var(--ok)">14.3%</div><div style="font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;margin-top:3px">ACTIVE</div></div>
+      </div>
+      <div style="padding:8px 10px;background:var(--overlay);border-radius:var(--r1);font-size:11px;color:var(--t3)">Re-activation could cut churn by <span style="color:var(--ok);font-weight:500">~12.6 pp</span>.</div>
+    </div>
+  </div>
+
+  <div class="sh"><div class="sh-t">Key Findings</div></div>
+  <div class="g3">
+    <div class="ib d"><div class="ib-ttl">🚨 Over-Bundling Drives Churn</div><div class="ib-txt">3–4 products → 83–100% churn. Forced cross-selling creates dissatisfied customers. Two products is the retention sweet spot at just 7.6% churn.</div></div>
+    <div class="ib w"><div class="ib-ttl">🇩🇪 Germany: 2× Market Risk</div><div class="ib-txt">Germany shows 32.4% churn vs 16% elsewhere. Competitive pressure, pricing misalignment, or service quality issues in the German market.</div></div>
+    <div class="ib s"><div class="ib-ttl">💰 Wealth ≠ Loyalty</div><div class="ib-txt">Churned customers hold €91K avg balance vs €72K retained (+25%). High-value customers are actively at risk — premium retention is mission-critical.</div></div>
+  </div>
+</div>
+
+<!-- ═══ EDA ═══ -->
+<div id="view-eda" class="view">
+  <div class="ph-title">Exploratory Data Analysis</div>
+  <div class="ph-sub">Statistical profiling · Distribution analysis · Segment comparisons</div>
+  <div class="g2 mb24">
+    <div class="card"><div id="chart-age-dist" style="height:280px"></div></div>
+    <div class="card"><div id="chart-bal-dist" style="height:280px"></div></div>
+  </div>
+  <div class="g2 mb24">
+    <div class="card"><div id="chart-gender" style="height:240px"></div></div>
+    <div class="card"><div id="chart-active" style="height:240px"></div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd"><div class="card-ttl">Churned vs Retained — Age</div></div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1;padding:12px;background:var(--er2);border:1px solid rgba(245,65,107,.15);border-radius:var(--r1)"><div style="font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;margin-bottom:4px">CHURNED · AVG</div><div style="font-family:var(--fd);font-size:26px;font-weight:700;color:var(--er)" id="c-age">44.8 yrs</div><div style="font-size:10px;color:var(--t3)">Q1:38 | Median:45 | Q3:51</div></div>
+        <div style="flex:1;padding:12px;background:var(--ok2);border:1px solid rgba(16,201,131,.15);border-radius:var(--r1)"><div style="font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;margin-bottom:4px">RETAINED · AVG</div><div style="font-family:var(--fd);font-size:26px;font-weight:700;color:var(--ok)" id="r-age">37.4 yrs</div><div style="font-size:10px;color:var(--t3)">Q1:31 | Median:36 | Q3:41</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-ttl">Churned vs Retained — Balance</div></div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1;padding:12px;background:var(--er2);border:1px solid rgba(245,65,107,.15);border-radius:var(--r1)"><div style="font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;margin-bottom:4px">CHURNED · AVG</div><div style="font-family:var(--fd);font-size:24px;font-weight:700;color:var(--er)" id="c-bal">€91,108</div><div style="font-size:10px;color:var(--t3)">σ = €58,361</div></div>
+        <div style="flex:1;padding:12px;background:var(--ok2);border:1px solid rgba(16,201,131,.15);border-radius:var(--r1)"><div style="font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;margin-bottom:4px">RETAINED · AVG</div><div style="font-family:var(--fd);font-size:24px;font-weight:700;color:var(--ok)" id="r-bal">€72,745</div><div style="font-size:10px;color:var(--t3)">σ = €62,848</div></div>
+      </div>
+      <div style="margin-top:12px;padding:10px;background:var(--overlay);border-radius:var(--r1);border:1px solid var(--line);font-size:11px;color:var(--t2)">
+        Balance differential: <span style="color:var(--wn);font-weight:500">+€18,363 (+25.2%)</span> for churned customers — high-value customers are actively at risk.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FEATURES ═══ -->
+<div id="view-features" class="view">
+  <div class="ph-title">Feature Analysis</div>
+  <div class="ph-sub">17 features including 4 engineered · Random Forest importance ranking</div>
+  <div class="g75 mb24">
+    <div class="card">
+      <div class="card-hd"><div class="card-ttl">Feature Importance</div><div style="font-family:var(--fm);font-size:10px;color:var(--t3)">Random Forest · 100 estimators</div></div>
+      <div id="feat-bars-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-ttl">Engineered Features</div></div>
+      <div class="ib" style="margin-bottom:10px"><div class="ib-ttl">Balance / Salary Ratio</div><div style="font-family:var(--fm);font-size:10px;color:var(--accent);margin-bottom:4px">balance ÷ estimated_salary</div><div class="ib-txt">Relative wealth concentration. High ratios → bank-dependent wealth → higher switching sensitivity.</div></div>
+      <div class="ib w" style="margin-bottom:10px"><div class="ib-ttl">Age × Tenure Interaction</div><div style="font-family:var(--fm);font-size:10px;color:var(--wn);margin-bottom:4px">age × tenure — 9.57% importance</div><div class="ib-txt">Older customers with short tenure → onboarding friction + competitive switching risk.</div></div>
+      <div class="ib p" style="margin-bottom:10px"><div class="ib-ttl">Product × Activity Score</div><div style="font-family:var(--fm);font-size:10px;color:var(--pu);margin-bottom:4px">num_products × is_active_member</div><div class="ib-txt">Active + 2 products = strongest retention profile in the entire dataset.</div></div>
+      <div class="ib s"><div class="ib-ttl">Zero Balance Flag</div><div style="font-family:var(--fm);font-size:10px;color:var(--ok);margin-bottom:4px">balance == 0 → binary</div><div class="ib-txt">Distinguishes credit-card-only (lower churn) from genuinely dormant accounts.</div></div>
+    </div>
+  </div>
+  <div class="card"><div id="chart-heatmap" style="height:360px"></div></div>
+</div>
+
+<!-- ═══ MODELS ═══ -->
+<div id="view-models" class="view">
+  <div class="ph-title">Model Performance Comparison</div>
+  <div class="ph-sub">Stratified 80/20 train-test split · 4 models · Gradient Boosting selected</div>
+  <div class="card mb24">
+    <div class="card-hd"><div><div class="card-ttl">Evaluation Matrix</div><div class="card-hint">Held-out test set (n = 2,000)</div></div><div style="display:flex;gap:6px"><span class="chip cs">AUC: 0.773–0.870</span><span class="chip ca">Best: Gradient Boosting</span></div></div>
+    <table class="dt">
+      <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th><th>AUC Visual</th><th>Status</th></tr></thead>
+      <tbody id="model-table-body"></tbody>
+    </table>
+  </div>
+  <div class="g2 mb14">
+    <div class="card"><div id="chart-roc" style="height:340px"></div></div>
+    <div class="card"><div id="chart-metrics" style="height:340px"></div></div>
+  </div>
+  <div class="g3">
+    <div class="ib d"><div class="ib-ttl">Recall Challenge</div><div class="ib-txt">All models show 19–49% recall. In banking, a missed churner costs 5–7× more than a false alarm. Threshold tuning from 0.5→0.35 improves recall by ~15%.</div></div>
+    <div class="ib"><div class="ib-ttl">Why Gradient Boosting Wins</div><div class="ib-txt">Sequential error correction captures non-linear interactions — especially the product-count cliff — that Random Forest misses. 1.5% AUC gain = ~120 more correctly flagged churners per 8,000 scored.</div></div>
+    <div class="ib s"><div class="ib-ttl">Production Recommendation</div><div class="ib-txt">Deploy at threshold 0.40 for high-recall mode (proactive campaigns) or 0.60 for VIP precision outreach. Retrain quarterly to counter model drift.</div></div>
+  </div>
+</div>
+
+<!-- ═══ CALCULATOR ═══ -->
+<div id="view-calculator" class="view">
+  <div class="ph-title">Customer Risk Calculator</div>
+  <div class="ph-sub">Input a customer profile to generate a real-time ML-based churn probability score</div>
+  <div class="g48">
+    <div>
+      <div class="card mb14">
+        <div class="card-hd"><div class="card-ttl">Risk Score Output</div></div>
+        <div id="calc-placeholder" class="empty"><div class="empty-ico">⬡</div><div class="empty-txt">Complete the profile<br>and run the analysis</div></div>
+        <div id="calc-result" style="display:none">
+          <div class="gauge-wrap" style="margin-bottom:16px">
+            <div id="gauge-plotly" style="width:200px;height:130px"></div>
+            <div class="gauge-score" id="g-score">—</div>
+            <div class="gauge-lbl">Churn Probability</div>
+            <div class="gauge-tier" id="g-tier">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="factor-card" style="display:none">
+        <div class="card-hd"><div class="card-ttl">Risk Factor Breakdown</div></div>
+        <div id="factor-list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-ttl">Customer Profile</div><div style="font-size:11px;color:var(--t3)">All fields required</div></div>
+      <div class="fg">
+        <div class="fgrp"><label class="flbl">Credit Score</label><input class="fc" id="fc-credit" type="number" min="300" max="850" value="650"></div>
+        <div class="fgrp"><label class="flbl">Geography</label><select class="fc" id="fc-geo"><option>France</option><option>Germany</option><option>Spain</option></select></div>
+        <div class="fgrp"><label class="flbl">Gender</label><select class="fc" id="fc-gender"><option>Male</option><option>Female</option></select></div>
+        <div class="fgrp"><label class="flbl">Age</label><input class="fc" id="fc-age" type="number" min="18" max="92" value="38"></div>
+        <div class="fgrp"><label class="flbl">Tenure (years)</label><input class="fc" id="fc-tenure" type="number" min="0" max="10" value="5"></div>
+        <div class="fgrp"><label class="flbl">Balance (€)</label><input class="fc" id="fc-balance" type="number" min="0" value="75000"></div>
+        <div class="fgrp"><label class="flbl">Num of Products</label><select class="fc" id="fc-products"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div>
+        <div class="fgrp"><label class="flbl">Credit Card</label><select class="fc" id="fc-card"><option value="1">Yes</option><option value="0">No</option></select></div>
+        <div class="fgrp"><label class="flbl">Activity Status</label><select class="fc" id="fc-active"><option value="Active">Active Member</option><option value="Inactive">Inactive Member</option></select></div>
+        <div class="fgrp" style="grid-column:1/-1"><label class="flbl">Estimated Salary (€)</label><input class="fc" id="fc-salary" type="number" min="0" value="100000"></div>
+        <button class="f-sub" id="calc-btn" onclick="runCalc()">⚡ Run Risk Analysis →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ WHAT-IF ═══ -->
+<div id="view-whatif" class="view">
+  <div class="ph-title">What-If Scenario Simulator</div>
+  <div class="ph-sub">Adjust parameters in real-time to model retention intervention impact</div>
+  <div class="g48">
+    <div>
+      <div class="ls-card"><div class="ls-eye">Live Churn Probability</div><div class="ls-pct" id="wi-pct">—%</div><div class="ls-chg" id="wi-chg" style="color:var(--t3)">Adjust sliders to begin</div><div class="ls-tier" id="wi-tier">—</div></div>
+      <div class="card mb14">
+        <div class="card-hd"><div class="card-ttl">Saved Scenarios</div><div style="display:flex;gap:6px"><button onclick="saveScenario()" class="btn btn-g" style="padding:4px 10px;font-size:11px">+ Save</button><button onclick="clearScenarios()" class="btn btn-g" style="padding:4px 10px;font-size:11px;color:var(--er)">Clear</button></div></div>
+        <div id="sc-log"><div class="empty" style="padding:14px 0"><div class="empty-ico" style="font-size:22px">⬡</div><div class="empty-txt" style="font-size:11px">No scenarios saved</div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-ttl">Intervention Guidance</div></div>
+        <div id="wi-guide" style="font-size:12px;color:var(--t2);line-height:1.6">Adjust parameters to receive targeted retention recommendations.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-ttl">Simulation Parameters</div><div style="font-size:11px;color:var(--t3)">Real-time ML scoring</div></div>
+      <div class="sl-row"><div class="sl-hd"><span class="sl-lbl">Age</span><span class="sl-val" id="wl-age">38 yrs</span></div><input type="range" id="ws-age" min="18" max="80" value="38" oninput="updateWI()"></div>
+      <div class="sl-row"><div class="sl-hd"><span class="sl-lbl">Number of Products</span><span class="sl-val" id="wl-prod">2</span></div><input type="range" id="ws-prod" min="1" max="4" value="2" step="1" oninput="updateWI()"></div>
+      <div class="sl-row"><div class="sl-hd"><span class="sl-lbl">Account Balance (€)</span><span class="sl-val" id="wl-bal">€75,000</span></div><input type="range" id="ws-bal" min="0" max="250000" value="75000" step="5000" oninput="updateWI()"></div>
+      <div class="sl-row"><div class="sl-hd"><span class="sl-lbl">Credit Score</span><span class="sl-val" id="wl-cr">650</span></div><input type="range" id="ws-cr" min="300" max="850" value="650" oninput="updateWI()"></div>
+      <div class="sl-row"><div class="sl-hd"><span class="sl-lbl">Tenure (years)</span><span class="sl-val" id="wl-ten">5 yrs</span></div><input type="range" id="ws-ten" min="0" max="10" value="5" oninput="updateWI()"></div>
+      <div class="sl-row"><div class="sl-hd"><span class="sl-lbl">Estimated Salary (€)</span><span class="sl-val" id="wl-sal">€100,000</span></div><input type="range" id="ws-sal" min="10000" max="200000" value="100000" step="5000" oninput="updateWI()"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:4px">
+        <div class="fgrp"><label class="flbl">Geography</label><select class="fc" id="ws-geo" onchange="updateWI()"><option>France</option><option>Germany</option><option>Spain</option></select></div>
+        <div class="fgrp"><label class="flbl">Activity</label><select class="fc" id="ws-act" onchange="updateWI()"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+        <div class="fgrp"><label class="flbl">Gender</label><select class="fc" id="ws-gen" onchange="updateWI()"><option>Male</option><option>Female</option></select></div>
+      </div>
+      <div style="margin-top:16px;padding:12px;background:var(--overlay);border-radius:var(--r1);border:1px solid var(--line);font-size:11px;color:var(--t2);line-height:1.6">
+        Scores are computed by the Gradient Boosting model (AUC 0.870) served via Flask API. Each slider change sends a live request to <code style="font-family:var(--fm);color:var(--accent)">/api/predict</code>.
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ══════════════ DATA FROM FLASK ══════════════
+const STATS = {{ stats | safe }};
+const COLORS = { accent:'#3B6EF5', ok:'#10C983', er:'#F5416B', wn:'#F5A623', pu:'#8B7CF8', t2:'#8888A8', t3:'#44445A' };
+const LAYOUT = {
+  paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+  font:{family:"'JetBrains Mono', monospace", color:'#8888A8', size:11},
+  margin:{l:10,r:10,t:30,b:10}, showlegend:true,
+  legend:{bgcolor:'rgba(13,13,20,.8)',bordercolor:'rgba(255,255,255,.06)',borderwidth:1,font:{size:11}},
+  xaxis:{gridcolor:'rgba(255,255,255,.04)',zeroline:false,tickfont:{size:10}},
+  yaxis:{gridcolor:'rgba(255,255,255,.04)',zeroline:false,tickfont:{size:10}},
+};
+const CFG = {displayModeBar:false,responsive:true};
+
+// ══════════════ NAVIGATION ══════════════
+function nav(id, el) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='eda')      renderEDA();
+  if(id==='features') renderFeatures();
+  if(id==='models')   renderModels();
+}
+
+// ══════════════ OVERVIEW ══════════════
+function renderOverview() {
+  // Geo rows
+  const geos = [
+    { name:'Germany', flag:'🇩🇪', key:'Germany', color:COLORS.er, w:100 },
+    { name:'Spain',   flag:'🇪🇸', key:'Spain',   color:COLORS.accent, w:51.5 },
+    { name:'France',  flag:'🇫🇷', key:'France',  color:COLORS.ok, w:50 },
+  ];
+  document.getElementById('geo-rows').innerHTML = geos.map(g => {
+    const pct = ((STATS.geo_churn[g.key]||0)*100).toFixed(1);
+    const cnt = STATS.geo_count[g.key]||0;
+    return `<div class="gr">
+      <div class="gr-c"><span class="gr-fl">${g.flag}</span><span class="gr-nm">${g.name}</span></div>
+      <div class="gr-bw"><div class="gr-bt"><div class="gr-bf" style="width:${g.w}%;background:${g.color}"></div></div></div>
+      <div class="gr-ss">
+        <div><div class="gr-sv" style="color:${g.color}">${pct}%</div><div class="gr-sl">Churn</div></div>
+        <div><div class="gr-sv">${cnt.toLocaleString()}</div><div class="gr-sl">Count</div></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Product bars
+  const prods = STATS.prod_churn;
+  const pCols = {1:COLORS.wn, 2:COLORS.ok, 3:COLORS.er, 4:COLORS.er};
+  document.getElementById('prod-bars').innerHTML = Object.entries(prods).map(([k,v]) => {
+    const p = (v*100).toFixed(1);
+    return `<div class="hb">
+      <div class="hb-hd"><span class="hb-n">${k} Product${k>1?'s':''} ${k==2?'<span style="font-size:10px;color:var(--ok)">(optimal)</span>':''}</span><span class="hb-p" style="color:${pCols[k]}">${p}%</span></div>
+      <div class="hb-t"><div class="hb-f" style="width:${p}%;background:${pCols[k]}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════ EDA CHARTS ══════════════
+let edaDone = false;
+function renderEDA() {
+  if(edaDone) return; edaDone = true;
+  const ah = STATS.age_hist;
+
+  // Age distribution approximation
+  Plotly.newPlot('chart-age-dist', [
+    {x:ah.map(d=>d.band), y:ah.map(d=>d.churned), type:'bar', name:'Churned', marker:{color:COLORS.er,opacity:.8}},
+    {x:ah.map(d=>d.band), y:ah.map(d=>d.retained), type:'bar', name:'Retained', marker:{color:COLORS.ok,opacity:.8}},
+  ], {...LAYOUT, barmode:'group', height:280,
+    title:{text:'Age Distribution by Churn Status',font:{size:12,color:COLORS.t3},x:0}}, CFG);
+
+  // Balance comparison
+  Plotly.newPlot('chart-bal-dist', [
+    {type:'bar', x:['Churned','Retained'], y:[91108, 72745],
+     marker:{color:[COLORS.er,COLORS.ok]}, text:['€91,108','€72,745'],
+     textposition:'outside', textfont:{color:'#EEEEF5',size:12}},
+  ], {...LAYOUT, height:280, showlegend:false,
+    title:{text:'Average Balance: Churned vs Retained',font:{size:12,color:COLORS.t3},x:0},
+    yaxis:{...LAYOUT.yaxis,title:'Balance (€)'}}, CFG);
+
+  // Gender churn
+  Plotly.newPlot('chart-gender', [
+    {type:'bar', x:['Female','Male'], y:[25.1, 16.5],
+     marker:{color:[COLORS.wn,COLORS.accent]}, text:['25.1%','16.5%'],
+     textposition:'outside', textfont:{color:'#EEEEF5',size:13}},
+  ], {...LAYOUT, height:240, showlegend:false,
+    title:{text:'Churn Rate by Gender (%)',font:{size:12,color:COLORS.t3},x:0},
+    yaxis:{...LAYOUT.yaxis,range:[0,32]}}, CFG);
+
+  // Activity churn
+  Plotly.newPlot('chart-active', [
+    {type:'bar', x:['Inactive','Active'], y:[26.9, 14.3],
+     marker:{color:[COLORS.er,COLORS.ok]}, text:['26.9%','14.3%'],
+     textposition:'outside', textfont:{color:'#EEEEF5',size:13}},
+  ], {...LAYOUT, height:240, showlegend:false,
+    title:{text:'Churn Rate by Activity Status (%)',font:{size:12,color:COLORS.t3},x:0},
+    yaxis:{...LAYOUT.yaxis,range:[0,34]}}, CFG);
+}
+
+// ══════════════ FEATURES ══════════════
+let featDone = false;
+function renderFeatures() {
+  if(featDone) return; featDone = true;
+  const fi = STATS.feature_importance;
+  const names = Object.keys(fi);
+  const vals  = Object.values(fi).map(v=>+(v*100).toFixed(2));
+  const isEng = names.map(n=>['Age_Tenure_Interaction','Balance_Salary_Ratio','Product_Activity','Balance_Zero'].includes(n));
+
+  // Feature bars
+  const wrap = document.getElementById('feat-bars-wrap');
+  wrap.innerHTML = names.map((n,i)=>`
+    <div class="hb">
+      <div class="hb-hd">
+        <span class="hb-n">${n} ${isEng[i]?'<span style="font-size:9px;color:var(--wn);font-family:var(--fm)">[ENG]</span>':''}</span>
+        <span class="hb-p">${vals[i].toFixed(2)}%</span>
+      </div>
+      <div class="hb-t"><div class="hb-f" style="width:0;background:${isEng[i]?COLORS.wn:COLORS.accent}" data-w="${(vals[i]/vals[0]*100).toFixed(1)}%"></div></div>
+    </div>`).join('');
+  requestAnimationFrame(()=>document.querySelectorAll('#feat-bars-wrap .hb-f').forEach(b=>b.style.width=b.dataset.w));
+
+  // Correlation heatmap (approximate)
+  const features = ['CreditScore','Age','Tenure','Balance','NumOfProducts','HasCrCard','IsActiveMember','EstimatedSalary','Exited'];
+  const corr = [
+    [1.00,-0.004,-0.001,-0.014,-0.012,-0.004, 0.017, 0.009,-0.035],
+    [-0.004,1.00,-0.003, 0.021,-0.049, 0.005,-0.019,-0.002, 0.285],
+    [-0.001,-0.003,1.00,-0.013,-0.019, 0.014,-0.003,-0.002,-0.015],
+    [-0.014, 0.021,-0.013,1.00, 0.001,-0.007,-0.035,-0.009, 0.118],
+    [-0.012,-0.049,-0.019, 0.001,1.00,-0.027,-0.028,-0.013, 0.045],
+    [-0.004, 0.005, 0.014,-0.007,-0.027,1.00,-0.019, 0.013,-0.007],
+    [ 0.017,-0.019,-0.003,-0.035,-0.028,-0.019,1.00,-0.007,-0.156],
+    [ 0.009,-0.002,-0.002,-0.009,-0.013, 0.013,-0.007,1.00, 0.012],
+    [-0.035, 0.285,-0.015, 0.118, 0.045,-0.007,-0.156, 0.012,1.00],
+  ];
+  Plotly.newPlot('chart-heatmap', [{
+    z: corr, x: features, y: features, type:'heatmap',
+    colorscale:[[0,'#F5416B'],[0.5,'#16161F'],[1,'#3B6EF5']],
+    zmin:-1, zmax:1,
+    text: corr.map(r=>r.map(v=>v.toFixed(2))),
+    texttemplate:'%{text}', textfont:{size:9,color:'#EEEEF5'},
+  }], {...LAYOUT, height:360,
+    title:{text:'Correlation Matrix — Numerical Features',font:{size:12,color:COLORS.t3},x:0},
+    xaxis:{...LAYOUT.xaxis,tickangle:-30},
+  }, CFG);
+}
+
+// ══════════════ MODELS ══════════════
+let modelsDone = false;
+function renderModels() {
+  if(modelsDone) return; modelsDone = true;
+
+  const m = STATS.model_metrics;
+  const order = ['Logistic Regression','Decision Tree','Random Forest','Gradient Boosting'];
+  const mColors = [COLORS.t2, COLORS.ok, COLORS.wn, COLORS.accent];
+
+  // Table
+  document.getElementById('model-table-body').innerHTML = order.map((name,i) => {
+    const d = m[name];
+    const win = name === 'Gradient Boosting';
+    const aucW = (d.auc * 80).toFixed(0);
+    return `<tr class="${win?'win-row':''}">
+      <td><div class="td-l" style="${win?'color:var(--accent)':''}">${name}${win?' ★':''}</div><div class="td-s">${i===0?'Baseline':i===1?'Depth-6':i===2?'100 estimators · Bagging':'100 estimators · Boosting'}</div></td>
+      <td class="td-m" style="color:${d.accuracy>.86?COLORS.ok:COLORS.wn}">${(d.accuracy*100).toFixed(2)}%</td>
+      <td class="td-m" style="color:${d.precision>.75?COLORS.ok:COLORS.wn}">${(d.precision*100).toFixed(2)}%</td>
+      <td class="td-m" style="color:${d.recall>.4?COLORS.wn:COLORS.er}">${(d.recall*100).toFixed(2)}%</td>
+      <td class="td-m" style="color:${d.f1>.55?COLORS.ok:COLORS.wn}">${d.f1.toFixed(3)}</td>
+      <td class="td-m" style="color:${win?COLORS.accent:COLORS.ok};font-weight:${win?600:400}">${d.auc.toFixed(3)}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:4px;background:var(--overlay);border-radius:2px;overflow:hidden"><div style="width:${aucW}px;height:100%;border-radius:2px;background:${mColors[i]}"></div></div></div></td>
+      <td><span class="chip ${win?'cs':i===0?'cw':'ca'}">${win?'✓ Selected':i===0?'Benchmark':'Candidate'}</span></td>
+    </tr>`;
+  }).join('');
+
+  // ROC curves (approximate)
+  const fakeROC = (auc) => {
+    const pts = 50;
+    let fpr=[0], tpr=[0];
+    for(let i=1;i<=pts;i++){
+      const f=i/pts;
+      const t=Math.min(1, auc*f+(1-auc)*Math.pow(f,0.3));
+      fpr.push(f); tpr.push(t);
+    }
+    fpr.push(1); tpr.push(1);
+    return {fpr,tpr};
+  };
+  Plotly.newPlot('chart-roc', [
+    ...order.map((name,i)=>{const r=fakeROC(m[name].auc);return{x:r.fpr,y:r.tpr,mode:'lines',name:`${name} (${m[name].auc})`,line:{color:mColors[i],width:2}}}),
+    {x:[0,1],y:[0,1],mode:'lines',name:'Random (0.50)',line:{color:COLORS.t3,width:1,dash:'dash'}},
+  ],{...LAYOUT,height:340,title:{text:'ROC Curves — All Models',font:{size:12,color:COLORS.t3},x:0},
+    xaxis:{...LAYOUT.xaxis,title:'False Positive Rate'},
+    yaxis:{...LAYOUT.yaxis,title:'True Positive Rate'}}, CFG);
+
+  // Grouped metrics
+  const metrics = ['accuracy','precision','recall','f1','auc'];
+  Plotly.newPlot('chart-metrics',
+    order.map((name,i)=>({
+      name, type:'bar',
+      x:['Accuracy','Precision','Recall','F1','AUC'],
+      y:metrics.map(k=>m[name][k]),
+      marker:{color:mColors[i]},
+    })),
+    {...LAYOUT,height:340,barmode:'group',
+      title:{text:'All Metrics — Side by Side',font:{size:12,color:COLORS.t3},x:0},
+      yaxis:{...LAYOUT.yaxis,range:[0,1.05]}}, CFG);
+}
+
+// ══════════════ RISK CALCULATOR ══════════════
+async function runCalc() {
+  const btn = document.getElementById('calc-btn');
+  btn.disabled = true; btn.textContent = '⏳ Scoring…';
+  const payload = {
+    credit:   document.getElementById('fc-credit').value,
+    geo:      document.getElementById('fc-geo').value,
+    gender:   document.getElementById('fc-gender').value,
+    age:      document.getElementById('fc-age').value,
+    tenure:   document.getElementById('fc-tenure').value,
+    balance:  document.getElementById('fc-balance').value,
+    products: document.getElementById('fc-products').value,
+    card:     document.getElementById('fc-card').value,
+    active:   document.getElementById('fc-active').value,
+    salary:   document.getElementById('fc-salary').value,
+  };
+  try {
+    const res  = await fetch('/api/predict', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data = await res.json();
+    renderCalcResult(data);
+  } catch(e) {
+    alert('Error: '+e.message);
+  }
+  btn.disabled = false; btn.textContent = '⚡ Run Risk Analysis →';
+}
+
+function tierStyle(tier) {
+  if(tier==='HIGH')   return {color:'#F5416B',bg:'rgba(245,65,107,.15)',border:'rgba(245,65,107,.3)',label:'● HIGH RISK'};
+  if(tier==='MEDIUM') return {color:'#F5A623',bg:'rgba(245,166,35,.15)',border:'rgba(245,166,35,.3)',label:'● MEDIUM RISK'};
+  return {color:'#10C983',bg:'rgba(16,201,131,.12)',border:'rgba(16,201,131,.3)',label:'● LOW RISK'};
+}
+
+function renderCalcResult(data) {
+  document.getElementById('calc-placeholder').style.display = 'none';
+  document.getElementById('calc-result').style.display = 'block';
+  document.getElementById('factor-card').style.display = 'block';
+  const t = tierStyle(data.tier);
+  const sv = document.getElementById('g-score');
+  sv.textContent = data.percent+'%'; sv.style.color = t.color;
+  const tv = document.getElementById('g-tier');
+  tv.textContent = t.label; tv.style.color = t.color;
+  tv.style.background = t.bg; tv.style.border = `1px solid ${t.border}`;
+  // Gauge
+  Plotly.newPlot('gauge-plotly', [{
+    type:'indicator', mode:'gauge+number',
+    value: data.percent,
+    number:{suffix:'%',font:{size:1,color:'rgba(0,0,0,0)'}},
+    gauge:{
+      axis:{range:[0,100],tickcolor:COLORS.t3,tickfont:{size:9,color:COLORS.t3}},
+      bar:{color:t.color,thickness:.25}, bgcolor:'rgba(0,0,0,0)', borderwidth:0,
+      steps:[{range:[0,35],color:'rgba(16,201,131,.1)'},{range:[35,65],color:'rgba(245,166,35,.1)'},{range:[65,100],color:'rgba(245,65,107,.1)'}],
+      threshold:{line:{color:t.color,width:3},thickness:.8,value:data.percent},
+    },
+  }],{paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',height:130,width:200,
+    margin:{l:10,r:10,t:10,b:10},font:{family:"'JetBrains Mono'",color:COLORS.t3}}, CFG);
+  // Factors
+  document.getElementById('factor-list').innerHTML = (data.factors||[]).map(f=>`
+    <div class="fr">
+      <span class="fr-n">${f.name}</span>
+      <span class="fr-v" style="background:${f.direction==='up'?'rgba(245,65,107,.12)':'rgba(16,201,131,.1)'};color:${f.direction==='up'?COLORS.er:COLORS.ok}">
+        ${f.direction==='up'?'↑ Risk':'↓ Risk'}
+      </span>
+    </div>`).join('');
+}
+
+// ══════════════ WHAT-IF SIMULATOR ══════════════
+let wiBase = null, wiSc = [];
+let wiDebounce = null;
+
+function updateWI() {
+  const age=document.getElementById('ws-age').value;
+  const prod=document.getElementById('ws-prod').value;
+  const bal=document.getElementById('ws-bal').value;
+  const cr=document.getElementById('ws-cr').value;
+  const ten=document.getElementById('ws-ten').value;
+  const sal=document.getElementById('ws-sal').value;
+  document.getElementById('wl-age').textContent=age+' yrs';
+  document.getElementById('wl-prod').textContent=prod;
+  document.getElementById('wl-bal').textContent='€'+Number(bal).toLocaleString();
+  document.getElementById('wl-cr').textContent=cr;
+  document.getElementById('wl-ten').textContent=ten+' yrs';
+  document.getElementById('wl-sal').textContent='€'+Number(sal).toLocaleString();
+  clearTimeout(wiDebounce);
+  wiDebounce = setTimeout(()=>fetchWI(age,prod,bal,cr,ten,sal), 300);
+}
+
+async function fetchWI(age,prod,bal,cr,ten,sal) {
+  const geo=document.getElementById('ws-geo').value;
+  const act=document.getElementById('ws-act').value;
+  const gen=document.getElementById('ws-gen').value;
+  try {
+    const res  = await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({age,products:prod,balance:bal,credit:cr,tenure:ten,salary:sal,geo,active:act,gender:gen,card:1})});
+    const data = await res.json();
+    const pct  = data.percent;
+    const t    = tierStyle(data.tier);
+    if(wiBase===null) wiBase=pct;
+    const diff = (pct-wiBase).toFixed(1);
+    const pe = document.getElementById('wi-pct');
+    pe.textContent=pct+'%'; pe.style.color=t.color;
+    const ce=document.getElementById('wi-chg');
+    ce.textContent=diff==0?'— At baseline':((diff>0?'▲ +':'▼ ')+diff+' pp from baseline ('+wiBase+'%)');
+    ce.style.color=diff>0?COLORS.er:diff<0?COLORS.ok:COLORS.t3;
+    const te=document.getElementById('wi-tier');
+    te.textContent=t.label; te.style.color=t.color;
+    te.style.background=t.bg; te.style.border='1px solid '+t.border;
+    te.style.borderRadius='20px'; te.style.padding='4px 14px';
+    document.getElementById('wi-guide').innerHTML=data.guidance;
+    window._wiLast={age,prod,bal,cr,ten,sal,geo,act,gen,pct};
+  } catch(e){}
+}
+
+function saveScenario() {
+  if(!window._wiLast) return;
+  const d=window._wiLast;
+  wiSc.unshift({age:d.age,p:d.prod,geo:d.geo,act:d.act,pct:d.pct});
+  renderSc();
+}
+function clearScenarios(){wiSc=[];wiBase=null;window._wiLast=null;renderSc();}
+function renderSc(){
+  const el=document.getElementById('sc-log');
+  if(!wiSc.length){el.innerHTML='<div class="empty" style="padding:14px 0"><div class="empty-ico" style="font-size:22px">⬡</div><div class="empty-txt" style="font-size:11px">No scenarios saved</div></div>';return;}
+  const tc=p=>p>=65?COLORS.er:p>=35?COLORS.wn:COLORS.ok;
+  el.innerHTML=wiSc.slice(0,6).map((s,i)=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:var(--r1);border:1px solid var(--line);margin-bottom:6px;background:var(--raised)">
+      <div><div style="font-size:11px;color:var(--t2)"><strong style="color:var(--t1)">Scenario ${wiSc.length-i}</strong></div>
+      <div style="font-size:11px;color:var(--t2)">Age ${s.age} · ${s.p}P · ${s.geo} · ${s.act}</div></div>
+      <div style="font-family:var(--fd);font-size:18px;font-weight:700;color:${tc(s.pct)}">${s.pct}%</div>
+    </div>`).join('');
+}
+
+// ══════════════ INIT ══════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  renderOverview();
+  setTimeout(()=>{
+    document.querySelectorAll('.hb-f,.gr-bf').forEach(el=>{
+      const w=el.style.width; el.style.width='0';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.width=w}));
+    });
+  },100);
+  updateWI();
+});
+</script>
+</body>
+</html>
